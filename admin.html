@@ -1,0 +1,770 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prince Paid Panel</title>
+    <style>
+        /* General Reset and Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            background-color: #f4f4f9;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .container.active {
+            display: block;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        /* Form Styles */
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="email"],
+        input[type="number"],
+        select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            width: 100%;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: #3498db;
+        }
+
+        button {
+            padding: 12px;
+            background-color: #3498db;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        /* Links */
+        a {
+            color: #3498db;
+            text-decoration: none;
+            font-size: 14px;
+            text-align: center;
+            display: inline-block;
+            margin: 5px;
+            cursor: pointer;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        /* Navigation */
+        .nav-links {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .nav-links a {
+            padding: 10px 20px;
+            background-color: #2ecc71;
+            color: #fff;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+
+        .nav-links a:hover {
+            background-color: #27ae60;
+            text-decoration: none;
+        }
+
+        /* Dashboard Stats */
+        .dashboard-stats {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .dashboard-stats p {
+            font-size: 18px;
+            margin: 10px 0;
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f2f2f2;
+        }
+
+        td button {
+            padding: 6px 12px;
+            font-size: 14px;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 480px) {
+            .container {
+                padding: 15px;
+            }
+
+            button, a {
+                font-size: 14px;
+                padding: 10px;
+            }
+
+            input, select {
+                font-size: 14px;
+            }
+
+            th, td {
+                font-size: 12px;
+                padding: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login -->
+    <div id="login" class="container active">
+        <h2>Login</h2>
+        <form id="login-form">
+            <input type="text" placeholder="Username" required>
+            <input type="password" placeholder="Password" required>
+            <button type="submit">Login Now</button>
+        </form>
+        <a onclick="showSection('register')">Or Signup</a>
+        <a onclick="showSection('reset')">Login problem? Reset here</a>
+    </div>
+
+    <!-- Register -->
+    <div id="register" class="container">
+        <h2>Sign Up</h2>
+        <form id="register-form">
+            <input type="text" placeholder="Username" required>
+            <input type="text" placeholder="Full Name" required>
+            <input type="password" placeholder="Password" required>
+            <input type="password" placeholder="Confirm Password" required>
+            <button type="submit">Register Now</button>
+        </form>
+        <a onclick="showSection('login')">Register Done? Login Here</a>
+    </div>
+
+    <!-- Reset Account -->
+    <div id="reset" class="container">
+        <h2>Reset Account</h2>
+        <form id="reset-form">
+            <input type="email" placeholder="Email" required>
+            <button type="submit">Reset Account</button>
+        </form>
+        <a onclick="showSection('login')">Reset Done? Login Here</a>
+    </div>
+
+    <!-- Home (Dashboard) -->
+    <div id="home" class="container">
+        <div class="nav-links">
+            <a onclick="showSection('home')">Home</a>
+            <a onclick="showSection('keys')">Keys</a>
+            <a onclick="showSection('manage-users')">Manage Users</a>
+            <a onclick="showSection('login')">Logout</a>
+        </div>
+        <h2>Welcome, Admin</h2>
+        <div class="dashboard-stats">
+            <p>✅ Login Successful</p>
+            <p>🔑 Total Keys: <span id="total-keys">0</span></p>
+            <p>👥 Total Users: <span id="total-users">0</span></p>
+            <p>⏳ Expiry Time: <span id="expiry-time">9007d:10h:18m</span> | Auto Logout: 30m</p>
+            <p>💰 Balance: $<span id="balance">100</span></p>
+        </div>
+        <h3>Registered Keys</h3>
+        <table id="keys-table">
+            <thead>
+                <tr>
+                    <th>Game</th>
+                    <th>User Key</th>
+                    <th>Devices</th>
+                    <th>Duration</th>
+                    <th>Expiry</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <h3>Users</h3>
+        <table id="users-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Fullname</th>
+                    <th>Level</th>
+                    <th>Saldo</th>
+                    <th>Status</th>
+                    <th>Uplink</th>
+                    <th>Expiration</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <div class="footer">© 2025 Prince Paid Panel</div>
+    </div>
+
+    <!-- Keys Section -->
+    <div id="keys" class="container">
+        <div class="nav-links">
+            <a onclick="showSection('home')">Home</a>
+            <a onclick="showSection('keys')">Keys</a>
+            <a onclick="showSection('manage-users')">Manage Users</a>
+            <a onclick="showSection('login')">Logout</a>
+        </div>
+        <h2>Keys Section</h2>
+        <form id="generate-key-form">
+            <select name="game" required>
+                <option value="" disabled selected>Select Game</option>
+                <option value="free-fire">FREE FIRE</option>
+            </select>
+            <select name="duration" required>
+                <option value="" disabled selected>Select Duration</option>
+                <option value="5-hours">5 Hours</option>
+                <option value="1-day">1 Day</option>
+                <option value="7-days">7 Days</option>
+                <option value="15-days">15 Days</option>
+                <option value="30-days">30 Days</option>
+                <option value="60-days">60 Days</option>
+            </select>
+            <input type="number" name="max-devices" placeholder="Max Devices" required>
+            <select name="status" required>
+                <option value="" disabled selected>Select Status</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+            </select>
+            <button type="submit">Generate Key</button>
+        </form>
+        <h3>Registered Keys</h3>
+        <table id="keys-table-keys-section">
+            <thead>
+                <tr>
+                    <th>Game</th>
+                    <th>User Key</th>
+                    <th>Devices</th>
+                    <th>Duration</th>
+                    <th>Expiry</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <div class="footer">© 2025 Prince Paid Panel</div>
+    </div>
+
+    <!-- Manage Users -->
+    <div id="manage-users" class="container">
+        <div class="nav-links">
+            <a onclick="showSection('home')">Home</a>
+            <a onclick="showSection('keys')">Keys</a>
+            <a onclick="showSection('manage-users')">Manage Users</a>
+            <a onclick="showSection('login')">Logout</a>
+        </div>
+        <h2>Manage Users</h2>
+        <table id="users-table-manage">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Fullname</th>
+                    <th>Level</th>
+                    <th>Saldo</th>
+                    <th>Status</th>
+                    <th>Uplink</th>
+                    <th>Expiration</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <div class="footer">© 2025 Prince Paid Panel</div>
+    </div>
+
+    <!-- Edit Key -->
+    <div id="edit-key" class="container">
+        <div class="nav-links">
+            <a onclick="showSection('home')">Home</a>
+            <a onclick="showSection('keys')">Keys</a>
+            <a onclick="showSection('manage-users')">Manage Users</a>
+            <a onclick="showSection('login')">Logout</a>
+        </div>
+        <h2>Edit Key</h2>
+        <form id="edit-key-form">
+            <input type="hidden" name="key-id">
+            <select name="game" required>
+                <option value="" disabled selected>Select Game</option>
+                <option value="free-fire">FREE FIRE</option>
+            </select>
+            <select name="duration" required>
+                <option value="" disabled selected>Select Duration</option>
+                <option value="5-hours">5 Hours</option>
+                <option value="1-day">1 Day</option>
+                <option value="7-days">7 Days</option>
+                <option value="15-days">15 Days</option>
+                <option value="30-days">30 Days</option>
+                <option value="60-days">60 Days</option>
+            </select>
+            <input type="number" name="max-devices" placeholder="Max Devices" required>
+            <select name="status" required>
+                <option value="" disabled selected>Select Status</option>
+                <option value="Active">Active</option>
+                <option value="Not Started Yet">Not Started Yet</option>
+            </select>
+            <button type="submit">Save Key</button>
+        </form>
+        <a onclick="showSection('keys')">Back to Keys</a>
+        <div class="footer">© 2025 Prince Paid Panel</div>
+    </div>
+
+    <script>
+        // Global function to show/hide sections
+        function showSection(sectionId) {
+            console.log(`Attempting to show section: ${sectionId}`);
+            const containers = document.querySelectorAll('.container');
+            containers.forEach(container => {
+                container.classList.remove('active');
+            });
+            const section = document.getElementById(sectionId);
+            if (section) {
+                section.classList.add('active');
+            } else {
+                console.error(`Section with ID ${sectionId} not found`);
+            }
+        }
+
+        // DOM-dependent code
+        document.addEventListener('DOMContentLoaded', () => {
+            // Helper function to safely get input value
+            function getInputValue(input, formId, fieldName) {
+                if (!input) {
+                    console.error(`Input for ${fieldName} is null in form: ${formId}`);
+                    return '';
+                }
+                const value = input.value ? input.value.trim() : '';
+                console.log(`Input value for ${fieldName} in ${formId}: ${value}`);
+                return value;
+            }
+
+            // Helper function to generate random key
+            function generateKey() {
+                return 'KEY-' + Math.random().toString(36).substr(2, 9).toUpperCase();
+            }
+
+            // Helper function to calculate expiry date
+            function calculateExpiry(duration) {
+                const now = new Date();
+                let expiry;
+                if (duration === '5-hours') expiry = new Date(now.getTime() + 5 * 60 * 60 * 1000);
+                else if (duration === '1-day') expiry = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+                else if (duration === '7-days') expiry = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+                else if (duration === '15-days') expiry = new Date(now.getTime() + 15 * 24 * 60 * 60 * 1000);
+                else if (duration === '30-days') expiry = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+                else if (duration === '60-days') expiry = new Date(now.getTime() + 60 * 24 * 60 * 60 * 1000);
+                return expiry.toISOString().split('T')[0];
+            }
+
+            // Helper function to update dashboard stats
+            function updateDashboard() {
+                const users = JSON.parse(localStorage.getItem('users') || '[]');
+                const keys = JSON.parse(localStorage.getItem('keys') || '[]');
+                document.getElementById('total-users').textContent = users.length;
+                document.getElementById('total-keys').textContent = keys.length;
+            }
+
+            // Helper function to render keys table
+            function renderKeysTable(tableId) {
+                const keys = JSON.parse(localStorage.getItem('keys') || '[]');
+                const tbody = document.getElementById(tableId).querySelector('tbody');
+                tbody.innerHTML = '';
+                keys.forEach((key, index) => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${key.game}</td>
+                        <td>${key.userKey}</td>
+                        <td>${key.devices}</td>
+                        <td>${key.duration}</td>
+                        <td>${key.expiry}</td>
+                        <td>${key.status}</td>
+                        <td><button onclick="editKey(${index})">Edit</button></td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+
+            // Helper function to render users table
+            function renderUsersTable(tableId) {
+                const users = JSON.parse(localStorage.getItem('users') || '[]');
+                const tbody = document.getElementById(tableId).querySelector('tbody');
+                tbody.innerHTML = '';
+                users.forEach((user, index) => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${index + 1}</td>
+                        <td>${user.username}</td>
+                        <td>${user.fullname}</td>
+                        <td>${user.level}</td>
+                        <td>$${user.saldo}</td>
+                        <td>${user.status}</td>
+                        <td>${user.uplink || 'None'}</td>
+                        <td>${user.expiration || 'N/A'}</td>
+                        <td><button onclick="deleteUser(${index})">Delete</button></td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+
+            // Helper function to edit key
+            window.editKey = function(index) {
+                const keys = JSON.parse(localStorage.getItem('keys') || '[]');
+                const key = keys[index];
+                if (key) {
+                    const form = document.getElementById('edit-key-form');
+                    form.querySelector('[name="key-id"]').value = index;
+                    form.querySelector('[name="game"]').value = key.game;
+                    form.querySelector('[name="duration"]').value = key.duration;
+                    form.querySelector('[name="max-devices"]').value = key.devices;
+                    form.querySelector('[name="status"]').value = key.status;
+                    showSection('edit-key');
+                }
+            };
+
+            // Helper function to delete user
+            window.deleteUser = function(index) {
+                if (confirm('Are you sure you want to delete this user?')) {
+                    const users = JSON.parse(localStorage.getItem('users') || '[]');
+                    users.splice(index, 1);
+                    localStorage.setItem('users', JSON.stringify(users));
+                    renderUsersTable('users-table');
+                    renderUsersTable('users-table-manage');
+                    updateDashboard();
+                }
+            };
+
+            // Form submission handlers
+            const loginForm = document.getElementById('login-form');
+            if (loginForm) {
+                loginForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    console.log('Login form submitted');
+                    try {
+                        const usernameInput = e.target[0];
+                        const passwordInput = e.target[1];
+                        const username = getInputValue(usernameInput, 'login-form', 'Username');
+                        const password = getInputValue(passwordInput, 'login-form', 'Password');
+                        if (!username) {
+                            alert('Username is required.');
+                            return;
+                        }
+                        if (!password) {
+                            alert('Password is required.');
+                            return;
+                        }
+                        const users = JSON.parse(localStorage.getItem('users') || '[]');
+                        const user = users.find(u => u.username === username && u.password === password);
+                        if (user) {
+                            alert('Login successful! Redirecting to Home...');
+                            showSection('home');
+                            updateDashboard();
+                            renderKeysTable('keys-table');
+                            renderKeysTable('keys-table-keys-section');
+                            renderUsersTable('users-table');
+                            renderUsersTable('users-table-manage');
+                        } else {
+                            alert('Invalid username or password.');
+                        }
+                    } catch (error) {
+                        console.error(`Error in login form: ${error.message}`);
+                    }
+                });
+            } else {
+                console.error('Login form not found');
+            }
+
+            const registerForm = document.getElementById('register-form');
+            if (registerForm) {
+                registerForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    console.log('Register form submitted');
+                    try {
+                        const usernameInput = e.target[0];
+                        const fullnameInput = e.target[1];
+                        const passwordInput = e.target[2];
+                        const confirmPasswordInput = e.target[3];
+                        const username = getInputValue(usernameInput, 'register-form', 'Username');
+                        const fullname = getInputValue(fullnameInput, 'register-form', 'Full Name');
+                        const password = getInputValue(passwordInput, 'register-form', 'Password');
+                        const confirmPassword = getInputValue(confirmPasswordInput, 'register-form', 'Confirm Password');
+                        if (!username) {
+                            alert('Username is required.');
+                            return;
+                        }
+                        if (!fullname) {
+                            alert('Full Name is required.');
+                            return;
+                        }
+                        if (!password) {
+                            alert('Password is required.');
+                            return;
+                        }
+                        if (!confirmPassword) {
+                            alert('Confirm Password is required.');
+                            return;
+                        }
+                        if (password !== confirmPassword) {
+                            alert('Passwords do not match.');
+                            return;
+                        }
+                        // Mock startsWith check to debug potential external issue
+                        try {
+                            if (typeof username === 'string' && username.startsWith('admin')) {
+                                console.log('Username starts with "admin"');
+                            }
+                        } catch (error) {
+                            console.error(`Error in startsWith check: ${error.message}`);
+                        }
+                        const users = JSON.parse(localStorage.getItem('users') || '[]');
+                        if (users.some(u => u.username === username)) {
+                            alert('Username already exists.');
+                            return;
+                        }
+                        users.push({
+                            username,
+                            fullname,
+                            password,
+                            level: 3,
+                            saldo: 0,
+                            status: 'Active',
+                            uplink: 'None',
+                            expiration: 'N/A'
+                        });
+                        localStorage.setItem('users', JSON.stringify(users));
+                        alert('Registration successful! Redirecting to Login...');
+                        showSection('login');
+                    } catch (error) {
+                        console.error(`Error in register form: ${error.message}`);
+                    }
+                });
+            } else {
+                console.error('Register form not found');
+            }
+
+            const resetForm = document.getElementById('reset-form');
+            if (resetForm) {
+                resetForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    console.log('Reset form submitted');
+                    try {
+                        const emailInput = e.target[0];
+                        const email = getInputValue(emailInput, 'reset-form', 'Email');
+                        if (!email) {
+                            alert('Email is required.');
+                            return;
+                        }
+                        alert('Reset link sent to ' + email);
+                        showSection('login');
+                    } catch (error) {
+                        console.error(`Error in reset form: ${error.message}`);
+                    }
+                });
+            } else {
+                console.error('Reset form not found');
+            }
+
+            const generateKeyForm = document.getElementById('generate-key-form');
+            if (generateKeyForm) {
+                generateKeyForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    console.log('Generate key form submitted');
+                    try {
+                        const gameInput = e.target[0];
+                        const durationInput = e.target[1];
+                        const maxDevicesInput = e.target[2];
+                        const statusInput = e.target[3];
+                        const game = getInputValue(gameInput, 'generate-key-form', 'Game');
+                        const duration = getInputValue(durationInput, 'generate-key-form', 'Duration');
+                        const maxDevices = getInputValue(maxDevicesInput, 'generate-key-form', 'Max Devices');
+                        const status = getInputValue(statusInput, 'generate-key-form', 'Status');
+                        if (!game || !duration || !maxDevices || !status) {
+                            alert('Please fill in all fields.');
+                            return;
+                        }
+                        const keys = JSON.parse(localStorage.getItem('keys') || '[]');
+                        keys.push({
+                            game,
+                            userKey: generateKey(),
+                            devices: maxDevices,
+                            duration,
+                            expiry: calculateExpiry(duration),
+                            status
+                        });
+                        localStorage.setItem('keys', JSON.stringify(keys));
+                        alert('Key generated successfully!');
+                        showSection('home');
+                        updateDashboard();
+                        renderKeysTable('keys-table');
+                        renderKeysTable('keys-table-keys-section');
+                    } catch (error) {
+                        console.error(`Error in generate key form: ${error.message}`);
+                    }
+                });
+            } else {
+                console.error('Generate key form not found');
+            }
+
+            const editKeyForm = document.getElementById('edit-key-form');
+            if (editKeyForm) {
+                editKeyForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    console.log('Edit key form submitted');
+                    try {
+                        const keyIdInput = e.target[0];
+                        const gameInput = e.target[1];
+                        const durationInput = e.target[2];
+                        const maxDevicesInput = e.target[3];
+                        const statusInput = e.target[4];
+                        const keyId = getInputValue(keyIdInput, 'edit-key-form', 'Key ID');
+                        const game = getInputValue(gameInput, 'edit-key-form', 'Game');
+                        const duration = getInputValue(durationInput, 'edit-key-form', 'Duration');
+                        const maxDevices = getInputValue(maxDevicesInput, 'edit-key-form', 'Max Devices');
+                        const status = getInputValue(statusInput, 'edit-key-form', 'Status');
+                        if (!keyId || !game || !duration || !maxDevices || !status) {
+                            alert('Please fill in all fields.');
+                            return;
+                        }
+                        const keys = JSON.parse(localStorage.getItem('keys') || '[]');
+                        keys[keyId] = {
+                            game,
+                            userKey: keys[keyId].userKey,
+                            devices: maxDevices,
+                            duration,
+                            expiry: calculateExpiry(duration),
+                            status
+                        };
+                        localStorage.setItem('keys', JSON.stringify(keys));
+                        alert('Key updated successfully!');
+                        showSection('keys');
+                        renderKeysTable('keys-table');
+                        renderKeysTable('keys-table-keys-section');
+                    } catch (error) {
+                        console.error(`Error in edit key form: ${error.message}`);
+                    }
+                });
+            } else {
+                console.error('Edit key form not found');
+            }
+
+            // Initialize dashboard and tables
+            updateDashboard();
+            renderKeysTable('keys-table');
+            renderKeysTable('keys-table-keys-section');
+            renderUsersTable('users-table');
+            renderUsersTable('users-table-manage');
+        });
+    </script>
+</body>
+  </html>
